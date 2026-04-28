@@ -52,6 +52,7 @@ CGaugeControl::CGaugeControl()
     , m_dRangeMin(0.0)
     , m_dRangeMax(100.0)
     , m_dCurrentValue(0.0)
+    , m_dStepInterval(0.0)
     , m_gdiplusToken(NULL)
 {
     m_strName = _T("Gauge");
@@ -160,6 +161,10 @@ void CGaugeControl::SetRange(double dMin, double dMax)
             m_dCurrentValue = m_dRangeMin;
         if (m_dCurrentValue > m_dRangeMax)
             m_dCurrentValue = m_dRangeMax;
+        if (m_dStepInterval > 0.0)
+        {
+            m_dCurrentValue = ApplyStepInterval(m_dCurrentValue);
+        }
         if (m_hWnd)
         {
             InvalidateRect(m_hWnd, NULL, TRUE);
@@ -174,6 +179,7 @@ double CGaugeControl::GetValue() const
 
 void CGaugeControl::SetValue(double dValue)
 {
+    dValue = ApplyStepInterval(dValue);
     if (dValue < m_dRangeMin)
         dValue = m_dRangeMin;
     if (dValue > m_dRangeMax)
@@ -183,6 +189,41 @@ void CGaugeControl::SetValue(double dValue)
     {
         InvalidateRect(m_hWnd, NULL, TRUE);
     }
+}
+
+double CGaugeControl::GetStepInterval() const
+{
+    return m_dStepInterval;
+}
+
+void CGaugeControl::SetStepInterval(double dInterval)
+{
+    if (dInterval < 0.0)
+        dInterval = 0.0;
+    m_dStepInterval = dInterval;
+    if (m_hWnd && m_dStepInterval > 0.0)
+    {
+        double dAdjustedValue = ApplyStepInterval(m_dCurrentValue);
+        if (dAdjustedValue != m_dCurrentValue)
+        {
+            m_dCurrentValue = dAdjustedValue;
+            InvalidateRect(m_hWnd, NULL, TRUE);
+        }
+    }
+}
+
+double CGaugeControl::ApplyStepInterval(double dValue) const
+{
+    if (m_dStepInterval <= 0.0)
+    {
+        return dValue;
+    }
+
+    double dOffset = dValue - m_dRangeMin;
+    double dSteps = floor(dOffset / m_dStepInterval + 0.5);
+    double dResult = m_dRangeMin + dSteps * m_dStepInterval;
+
+    return dResult;
 }
 
 void CGaugeControl::SetPosition(int x, int y, int nWidth, int nHeight)

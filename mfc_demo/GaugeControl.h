@@ -33,6 +33,9 @@ public:
     double GetValue() const;
     void SetValue(double dValue);
 
+    double GetStepInterval() const;
+    void SetStepInterval(double dInterval);
+
     void SetPosition(int x, int y, int nWidth, int nHeight);
 
 private:
@@ -43,9 +46,12 @@ private:
     double m_dRangeMin;
     double m_dRangeMax;
     double m_dCurrentValue;
+    double m_dStepInterval;
 
     GdiplusStartupInput m_gdiplusStartupInput;
     ULONG_PTR m_gdiplusToken;
+
+    double ApplyStepInterval(double dValue) const;
 
     void InitializeGdiPlus();
     void ShutdownGdiPlus();

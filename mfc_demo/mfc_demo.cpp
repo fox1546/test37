@@ -21,6 +21,7 @@ HWND g_hEditRangeMin = NULL;
 HWND g_hEditRangeMax = NULL;
 HWND g_hEditValue = NULL;
 HWND g_hSliderValue = NULL;
+HWND g_hEditStepInterval = NULL;
 
 ATOM                MyRegisterClass(HINSTANCE hInstance);
 BOOL                InitInstance(HINSTANCE, int);
@@ -33,6 +34,7 @@ void OnBtnSetBgColor(HWND hWnd);
 void OnBtnSetPointerColor(HWND hWnd);
 void OnBtnSetRange(HWND hWnd);
 void OnBtnSetValue(HWND hWnd);
+void OnBtnSetStepInterval(HWND hWnd);
 void OnSliderValue(HWND hWnd, WPARAM wParam, LPARAM lParam);
 void UpdateSliderRange();
 COLORREF ColorFromString(LPCTSTR lpszColor);
@@ -194,6 +196,17 @@ void CreateGaugeControls(HWND hWnd)
     SendMessage(g_hSliderValue, TBM_SETRANGE, TRUE, MAKELONG(0, 100));
     SendMessage(g_hSliderValue, TBM_SETPOS, TRUE, 0);
     SendMessage(g_hSliderValue, TBM_SETTICFREQ, 10, 0);
+
+    nTop += 40 + nSpacing;
+
+    CreateWindowW(L"STATIC", L"取值间隔:", WS_VISIBLE | WS_CHILD | SS_LEFT,
+        nLeft, nTop, 60, nHeight, hWnd, (HMENU)IDC_STATIC_STEP_INTERVAL, hInst, NULL);
+
+    g_hEditStepInterval = CreateWindowW(L"EDIT", L"0", WS_VISIBLE | WS_CHILD | WS_BORDER | ES_AUTOHSCROLL,
+        nLeft + 65, nTop, 80, nHeight, hWnd, (HMENU)IDC_EDIT_STEP_INTERVAL, hInst, NULL);
+
+    CreateWindowW(L"BUTTON", L"设置", WS_VISIBLE | WS_CHILD | BS_DEFPUSHBUTTON,
+        nLeft + 155, nTop, nBtnWidth, nHeight, hWnd, (HMENU)IDC_BTN_SET_STEP_INTERVAL, hInst, NULL);
 }
 
 void UpdateSliderRange()
@@ -307,6 +320,23 @@ void OnBtnSetValue(HWND hWnd)
     }
 }
 
+void OnBtnSetStepInterval(HWND hWnd)
+{
+    if (g_pGaugeControl && g_hEditStepInterval)
+    {
+        CString strInterval;
+        GetWindowText(g_hEditStepInterval, strInterval.GetBuffer(256), 256);
+        strInterval.ReleaseBuffer();
+        double dInterval = _wtof(strInterval);
+        g_pGaugeControl->SetStepInterval(dInterval);
+        UpdateSliderRange();
+
+        CString strValue;
+        strValue.Format(L"%.1f", g_pGaugeControl->GetValue());
+        SetWindowText(g_hEditValue, strValue);
+    }
+}
+
 void OnSliderValue(HWND hWnd, WPARAM wParam, LPARAM lParam)
 {
     if (g_pGaugeControl && g_hSliderValue)
@@ -354,6 +384,9 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
                 break;
             case IDC_BTN_SET_VALUE:
                 OnBtnSetValue(hWnd);
+                break;
+            case IDC_BTN_SET_STEP_INTERVAL:
+                OnBtnSetStepInterval(hWnd);
                 break;
             default:
                 return DefWindowProc(hWnd, message, wParam, lParam);
