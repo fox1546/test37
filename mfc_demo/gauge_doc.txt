@@ -1,0 +1,285 @@
+==============================================================================
+                            CGaugeControl 仪表盘控件接口文档
+==============================================================================
+
+一、控件概述
+------------
+CGaugeControl 是一个基于 Win32 API 和 GDI+ 绘制的自定义仪表盘控件，
+适用于 VS2017 MFC 项目（x64/Win32 均可）。该控件提供圆形仪表盘显示，
+带有刻度、指针、数值显示等元素，并支持多种属性的动态配置。
+
+
+二、头文件引用
+--------------
+#include "GaugeControl.h"
+
+链接库依赖：
+- gdiplus.lib （GDI+ 绘图库）
+- comctl32.lib （公共控件库，如使用滑块测试控件）
+
+
+三、类定义
+----------
+class CGaugeControl
+{
+public:
+    static BOOL RegisterWindowClass(HINSTANCE hInstance);
+    static LRESULT CALLBACK StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
+
+    CGaugeControl();
+    ~CGaugeControl();
+
+    BOOL Create(LPCTSTR lpszWindowName, DWORD dwStyle, const RECT& rect, 
+                HWND hParentWnd, UINT nID, HINSTANCE hInstance);
+    HWND GetSafeHwnd() const;
+
+    // 名称属性
+    CString GetName() const;
+    void SetName(LPCTSTR lpszName);
+
+    // 背景颜色属性
+    COLORREF GetBackgroundColor() const;
+    void SetBackgroundColor(COLORREF color);
+
+    // 指针颜色属性
+    COLORREF GetPointerColor() const;
+    void SetPointerColor(COLORREF color);
+
+    // 量程范围属性
+    double GetRangeMin() const;
+    double GetRangeMax() const;
+    void SetRange(double dMin, double dMax);
+
+    // 当前值属性
+    double GetValue() const;
+    void SetValue(double dValue);
+
+    // 位置和大小
+    void SetPosition(int x, int y, int nWidth, int nHeight);
+};
+
+
+四、接口详细说明
+----------------
+
+4.1 构造函数与析构函数
+------------------------
+CGaugeControl();
+    功能：构造仪表盘控件对象，初始化默认属性
+    参数：无
+    返回值：无
+    默认属性：
+        - 名称："Gauge"
+        - 背景色：RGB(30, 30, 30) 深灰色
+        - 指针色：RGB(255, 50, 50) 红色
+        - 量程：0 ~ 100
+        - 当前值：0
+
+~CGaugeControl();
+    功能：析构仪表盘控件对象，释放 GDI+ 资源
+    参数：无
+    返回值：无
+
+
+4.2 静态方法
+-------------
+static BOOL RegisterWindowClass(HINSTANCE hInstance);
+    功能：注册仪表盘控件的窗口类
+    参数：
+        hInstance：应用程序实例句柄
+    返回值：TRUE 表示注册成功，FALSE 表示失败
+    说明：Create 方法会自动调用此方法，通常无需手动调用
+
+
+4.3 创建控件
+-------------
+BOOL Create(LPCTSTR lpszWindowName, DWORD dwStyle, const RECT& rect,
+            HWND hParentWnd, UINT nID, HINSTANCE hInstance);
+    功能：创建仪表盘控件窗口
+    参数：
+        lpszWindowName：窗口名称（通常为控件文本，可忽略）
+        dwStyle：窗口风格，必须包含 WS_CHILD | WS_VISIBLE
+        rect：控件的位置和大小矩形
+        hParentWnd：父窗口句柄
+        nID：控件 ID
+        hInstance：应用程序实例句柄
+    返回值：TRUE 表示创建成功，FALSE 表示失败
+    示例：
+        CGaugeControl* pGauge = new CGaugeControl();
+        RECT rect = { 20, 20, 400, 400 };
+        pGauge->Create(_T(""), WS_CHILD | WS_VISIBLE, rect, hWnd, IDC_GAUGE, hInst);
+
+
+HWND GetSafeHwnd() const;
+    功能：获取控件窗口句柄
+    参数：无
+    返回值：控件的 HWND 句柄
+
+
+4.4 名称属性
+-------------
+CString GetName() const;
+    功能：获取仪表盘显示的名称
+    参数：无
+    返回值：名称字符串（CString 类型）
+
+void SetName(LPCTSTR lpszName);
+    功能：设置仪表盘显示的名称
+    参数：
+        lpszName：名称字符串（最多显示约 15 个字符）
+    返回值：无
+    说明：名称显示在仪表盘底部中央，设置后控件会自动重绘
+    示例：
+        pGauge->SetName(_T("转速表"));
+
+
+4.5 背景颜色属性
+-----------------
+COLORREF GetBackgroundColor() const;
+    功能：获取仪表盘的背景颜色
+    参数：无
+    返回值：COLORREF 类型的颜色值
+
+void SetBackgroundColor(COLORREF color);
+    功能：设置仪表盘的背景颜色
+    参数：
+        color：COLORREF 类型的颜色值，使用 RGB(r, g, b) 宏创建
+    返回值：无
+    说明：设置后控件会自动重绘
+    示例：
+        pGauge->SetBackgroundColor(RGB(50, 50, 80));  // 深蓝色背景
+
+
+4.6 指针颜色属性
+-----------------
+COLORREF GetPointerColor() const;
+    功能：获取仪表盘指针的颜色
+    参数：无
+    返回值：COLORREF 类型的颜色值
+
+void SetPointerColor(COLORREF color);
+    功能：设置仪表盘指针的颜色
+    参数：
+        color：COLORREF 类型的颜色值
+    返回值：无
+    说明：设置后控件会自动重绘
+    示例：
+        pGauge->SetPointerColor(RGB(0, 200, 0));  // 绿色指针
+
+
+4.7 量程范围属性
+-----------------
+double GetRangeMin() const;
+    功能：获取量程最小值
+    参数：无
+    返回值：double 类型的最小值
+
+double GetRangeMax() const;
+    功能：获取量程最大值
+    参数：无
+    返回值：double 类型的最大值
+
+void SetRange(double dMin, double dMax);
+    功能：设置仪表盘的量程范围
+    参数：
+        dMin：量程最小值
+        dMax：量程最大值（必须大于 dMin）
+    返回值：无
+    说明：
+        - 如果 dMin >= dMax，设置无效
+        - 设置后当前值会自动限制在新的量程范围内
+        - 刻度会自动根据新量程重新计算
+    示例：
+        pGauge->SetRange(-50.0, 150.0);  // 量程 -50 到 150
+
+
+4.8 当前值属性
+---------------
+double GetValue() const;
+    功能：获取当前指针指向的值
+    参数：无
+    返回值：double 类型的当前值
+
+void SetValue(double dValue);
+    功能：设置当前值，指针会移动到对应位置
+    参数：
+        dValue：要设置的值（会自动限制在量程范围内）
+    返回值：无
+    说明：设置后指针会平滑移动到新位置，数值显示会更新
+    示例：
+        pGauge->SetValue(75.5);
+
+
+4.9 位置和大小
+---------------
+void SetPosition(int x, int y, int nWidth, int nHeight);
+    功能：设置控件的位置和大小
+    参数：
+        x：左上角 X 坐标
+        y：左上角 Y 坐标
+        nWidth：控件宽度
+        nHeight：控件高度
+    返回值：无
+    说明：仪表盘会居中显示在控件区域内，建议使用正方形区域
+
+
+五、测试界面功能说明
+---------------------
+
+测试界面包含以下控件，用于测试 CGaugeControl 的各项功能：
+
+1. 名称设置
+   - 编辑框：输入仪表盘名称
+   - 按钮 [设置]：应用新名称
+
+2. 背景颜色设置
+   - 编辑框：输入 RGB 值，格式为 "r,g,b"
+   - 按钮 [设置]：应用新背景色
+   - 示例：输入 "30,30,30" 表示深灰色
+
+3. 指针颜色设置
+   - 编辑框：输入 RGB 值，格式为 "r,g,b"
+   - 按钮 [设置]：应用新指针颜色
+   - 示例：输入 "255,50,50" 表示红色
+
+4. 量程范围设置
+   - 左侧编辑框：输入量程最小值
+   - 右侧编辑框：输入量程最大值
+   - 按钮 [设置]：应用新量程
+   - 说明：最大值必须大于最小值
+
+5. 当前值设置
+   - 编辑框：输入具体数值
+   - 按钮 [设置]：设置当前值
+   - 滑块控件：拖动可实时调整当前值（精度 0.1）
+
+
+六、注意事项
+------------
+1. 编译环境：VS2017，支持 Win32 和 x64 平台
+2. 依赖库：项目需链接 gdiplus.lib（代码中已通过 #pragma comment 自动链接）
+3. 字符串：使用 Unicode 字符集（项目已配置）
+4. 重绘：所有 SetXXX 方法调用后会自动触发重绘，无需手动调用 Invalidate
+5. 内存：使用 new 创建 CGaugeControl 对象，窗口销毁时需 delete 释放
+
+
+七、文件清单
+------------
+GaugeControl.h    - 仪表盘控件头文件
+GaugeControl.cpp  - 仪表盘控件实现文件
+gauge_doc.txt     - 本文档
+
+mfc_demo.cpp      - 主程序（包含测试界面）
+Resource.h        - 资源定义（新增控件 ID）
+
+
+八、版本信息
+------------
+版本：1.0
+日期：2026-04-28
+作者：自动生成
+功能：基础仪表盘控件，支持名称、颜色、量程、当前值的配置
+
+==============================================================================
+                              文档结束
+==============================================================================
