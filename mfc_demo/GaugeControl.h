@@ -36,6 +36,12 @@ public:
     double GetStepInterval() const;
     void SetStepInterval(double dInterval);
 
+    double GetMajorTickInterval() const;
+    void SetMajorTickInterval(double dInterval);
+
+    double GetMinorTickInterval() const;
+    void SetMinorTickInterval(double dInterval);
+
     void SetPosition(int x, int y, int nWidth, int nHeight);
 
 private:
@@ -47,6 +53,8 @@ private:
     double m_dRangeMax;
     double m_dCurrentValue;
     double m_dStepInterval;
+    double m_dMajorTickInterval;
+    double m_dMinorTickInterval;
 
     GdiplusStartupInput m_gdiplusStartupInput;
     ULONG_PTR m_gdiplusToken;

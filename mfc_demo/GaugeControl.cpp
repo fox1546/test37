@@ -53,6 +53,8 @@ CGaugeControl::CGaugeControl()
     , m_dRangeMax(100.0)
     , m_dCurrentValue(0.0)
     , m_dStepInterval(0.0)
+    , m_dMajorTickInterval(10.0)
+    , m_dMinorTickInterval(2.0)
     , m_gdiplusToken(NULL)
 {
     m_strName = _T("Gauge");
@@ -226,6 +228,38 @@ double CGaugeControl::ApplyStepInterval(double dValue) const
     return dResult;
 }
 
+double CGaugeControl::GetMajorTickInterval() const
+{
+    return m_dMajorTickInterval;
+}
+
+void CGaugeControl::SetMajorTickInterval(double dInterval)
+{
+    if (dInterval <= 0.0)
+        return;
+    m_dMajorTickInterval = dInterval;
+    if (m_hWnd)
+    {
+        InvalidateRect(m_hWnd, NULL, TRUE);
+    }
+}
+
+double CGaugeControl::GetMinorTickInterval() const
+{
+    return m_dMinorTickInterval;
+}
+
+void CGaugeControl::SetMinorTickInterval(double dInterval)
+{
+    if (dInterval <= 0.0)
+        return;
+    m_dMinorTickInterval = dInterval;
+    if (m_hWnd)
+    {
+        InvalidateRect(m_hWnd, NULL, TRUE);
+    }
+}
+
 void CGaugeControl::SetPosition(int x, int y, int nWidth, int nHeight)
 {
     if (m_hWnd)
@@ -275,21 +309,42 @@ void CGaugeControl::DrawGauge(Graphics& graphics)
 
     double startAngle = 135.0;
     double sweepAngle = 270.0;
-    int numMajorTicks = 11;
-    int numMinorTicks = 50;
+    double dRange = m_dRangeMax - m_dRangeMin;
+
+    if (dRange <= 0.0 || m_dMinorTickInterval <= 0.0)
+    {
+        return;
+    }
 
     Pen majorTickPen(Color(200, 200, 200), 2.0f);
     Pen minorTickPen(Color(120, 120, 120), 1.0f);
 
-    for (int i = 0; i <= numMinorTicks; i++)
+    int nMajorStep = 0;
+    if (m_dMajorTickInterval > 0.0 && m_dMinorTickInterval > 0.0)
     {
-        double angle = startAngle + (sweepAngle * i) / numMinorTicks;
+        nMajorStep = (int)(m_dMajorTickInterval / m_dMinorTickInterval + 0.5);
+    }
+    if (nMajorStep <= 0)
+        nMajorStep = 1;
+
+    int nTotalSteps = (int)(dRange / m_dMinorTickInterval + 0.5);
+
+    for (int i = 0; i <= nTotalSteps; i++)
+    {
+        double dValue = m_dRangeMin + i * m_dMinorTickInterval;
+        double angle = startAngle + (sweepAngle * i) / nTotalSteps;
         double rad = angle * REAL(3.1415926535) / 180.0;
 
         int tickOuterRadius = radius - 15;
         int tickInnerRadius = tickOuterRadius - 8;
 
-        if (i % (numMinorTicks / numMajorTicks) == 0)
+        BOOL bIsMajorTick = FALSE;
+        if (i % nMajorStep == 0)
+        {
+            bIsMajorTick = TRUE;
+        }
+
+        if (bIsMajorTick)
         {
             tickInnerRadius = tickOuterRadius - 15;
             int x1 = (int)(centerX + cos(rad) * tickOuterRadius);
@@ -298,9 +353,8 @@ void CGaugeControl::DrawGauge(Graphics& graphics)
             int y2 = (int)(centerY + sin(rad) * tickInnerRadius);
             graphics.DrawLine(&majorTickPen, x1, y1, x2, y2);
 
-            double value = m_dRangeMin + (m_dRangeMax - m_dRangeMin) * i / numMinorTicks;
             CString strValue;
-            strValue.Format(_T("%.0f"), value);
+            strValue.Format(_T("%.0f"), dValue);
 
             int labelRadius = tickInnerRadius - 20;
             int labelX = (int)(centerX + cos(rad) * labelRadius);

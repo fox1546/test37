@@ -22,6 +22,8 @@ HWND g_hEditRangeMax = NULL;
 HWND g_hEditValue = NULL;
 HWND g_hSliderValue = NULL;
 HWND g_hEditStepInterval = NULL;
+HWND g_hEditMajorTickInterval = NULL;
+HWND g_hEditMinorTickInterval = NULL;
 
 ATOM                MyRegisterClass(HINSTANCE hInstance);
 BOOL                InitInstance(HINSTANCE, int);
@@ -35,6 +37,8 @@ void OnBtnSetPointerColor(HWND hWnd);
 void OnBtnSetRange(HWND hWnd);
 void OnBtnSetValue(HWND hWnd);
 void OnBtnSetStepInterval(HWND hWnd);
+void OnBtnSetMajorTickInterval(HWND hWnd);
+void OnBtnSetMinorTickInterval(HWND hWnd);
 void OnSliderValue(HWND hWnd, WPARAM wParam, LPARAM lParam);
 void UpdateSliderRange();
 COLORREF ColorFromString(LPCTSTR lpszColor);
@@ -103,7 +107,7 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
    hInst = hInstance;
 
    HWND hWnd = CreateWindowW(szWindowClass, szTitle, WS_OVERLAPPEDWINDOW,
-      CW_USEDEFAULT, 0, 800, 650, nullptr, nullptr, hInstance, nullptr);
+      CW_USEDEFAULT, 0, 800, 720, nullptr, nullptr, hInstance, nullptr);
 
    if (!hWnd)
    {
@@ -207,6 +211,28 @@ void CreateGaugeControls(HWND hWnd)
 
     CreateWindowW(L"BUTTON", L"设置", WS_VISIBLE | WS_CHILD | BS_DEFPUSHBUTTON,
         nLeft + 155, nTop, nBtnWidth, nHeight, hWnd, (HMENU)IDC_BTN_SET_STEP_INTERVAL, hInst, NULL);
+
+    nTop += nHeight + nSpacing;
+
+    CreateWindowW(L"STATIC", L"主刻度间隔:", WS_VISIBLE | WS_CHILD | SS_LEFT,
+        nLeft, nTop, 70, nHeight, hWnd, (HMENU)IDC_STATIC_MAJOR_TICK_INTERVAL, hInst, NULL);
+
+    g_hEditMajorTickInterval = CreateWindowW(L"EDIT", L"10", WS_VISIBLE | WS_CHILD | WS_BORDER | ES_AUTOHSCROLL,
+        nLeft + 75, nTop, 80, nHeight, hWnd, (HMENU)IDC_EDIT_MAJOR_TICK_INTERVAL, hInst, NULL);
+
+    CreateWindowW(L"BUTTON", L"设置", WS_VISIBLE | WS_CHILD | BS_DEFPUSHBUTTON,
+        nLeft + 160, nTop, nBtnWidth, nHeight, hWnd, (HMENU)IDC_BTN_SET_MAJOR_TICK_INTERVAL, hInst, NULL);
+
+    nTop += nHeight + nSpacing;
+
+    CreateWindowW(L"STATIC", L"次刻度间隔:", WS_VISIBLE | WS_CHILD | SS_LEFT,
+        nLeft, nTop, 70, nHeight, hWnd, (HMENU)IDC_STATIC_MINOR_TICK_INTERVAL, hInst, NULL);
+
+    g_hEditMinorTickInterval = CreateWindowW(L"EDIT", L"2", WS_VISIBLE | WS_CHILD | WS_BORDER | ES_AUTOHSCROLL,
+        nLeft + 75, nTop, 80, nHeight, hWnd, (HMENU)IDC_EDIT_MINOR_TICK_INTERVAL, hInst, NULL);
+
+    CreateWindowW(L"BUTTON", L"设置", WS_VISIBLE | WS_CHILD | BS_DEFPUSHBUTTON,
+        nLeft + 160, nTop, nBtnWidth, nHeight, hWnd, (HMENU)IDC_BTN_SET_MINOR_TICK_INTERVAL, hInst, NULL);
 }
 
 void UpdateSliderRange()
@@ -337,6 +363,30 @@ void OnBtnSetStepInterval(HWND hWnd)
     }
 }
 
+void OnBtnSetMajorTickInterval(HWND hWnd)
+{
+    if (g_pGaugeControl && g_hEditMajorTickInterval)
+    {
+        CString strInterval;
+        GetWindowText(g_hEditMajorTickInterval, strInterval.GetBuffer(256), 256);
+        strInterval.ReleaseBuffer();
+        double dInterval = _wtof(strInterval);
+        g_pGaugeControl->SetMajorTickInterval(dInterval);
+    }
+}
+
+void OnBtnSetMinorTickInterval(HWND hWnd)
+{
+    if (g_pGaugeControl && g_hEditMinorTickInterval)
+    {
+        CString strInterval;
+        GetWindowText(g_hEditMinorTickInterval, strInterval.GetBuffer(256), 256);
+        strInterval.ReleaseBuffer();
+        double dInterval = _wtof(strInterval);
+        g_pGaugeControl->SetMinorTickInterval(dInterval);
+    }
+}
+
 void OnSliderValue(HWND hWnd, WPARAM wParam, LPARAM lParam)
 {
     if (g_pGaugeControl && g_hSliderValue)
@@ -345,8 +395,9 @@ void OnSliderValue(HWND hWnd, WPARAM wParam, LPARAM lParam)
         double dValue = nPos / 10.0;
         g_pGaugeControl->SetValue(dValue);
 
+        double dActualValue = g_pGaugeControl->GetValue();
         CString strValue;
-        strValue.Format(L"%.1f", dValue);
+        strValue.Format(L"%.1f", dActualValue);
         SetWindowText(g_hEditValue, strValue);
     }
 }
@@ -387,6 +438,12 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
                 break;
             case IDC_BTN_SET_STEP_INTERVAL:
                 OnBtnSetStepInterval(hWnd);
+                break;
+            case IDC_BTN_SET_MAJOR_TICK_INTERVAL:
+                OnBtnSetMajorTickInterval(hWnd);
+                break;
+            case IDC_BTN_SET_MINOR_TICK_INTERVAL:
+                OnBtnSetMinorTickInterval(hWnd);
                 break;
             default:
                 return DefWindowProc(hWnd, message, wParam, lParam);
